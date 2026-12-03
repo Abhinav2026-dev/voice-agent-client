@@ -4,6 +4,9 @@ import { useEffect, useRef } from 'react';
 import useLiveTranscript from '#/hooks/useLiveTranscript';
 
 const RINGING_STATUSES = new Set(['requested', 'dialing', 'ringing']);
+// The call's own status (from the call details, refreshed every few seconds) is the authority on
+// whether it is over, even if the live feed never heard that it ended.
+const ENDED_STATUSES = new Set(['completed', 'declined', 'failed']);
 
 // Consecutive lines from the same speaker read as one turn, like the post-call transcript.
 // Text still being spoken (a partial) is attached to that speaker's latest turn, or opens a new one.
@@ -37,9 +40,9 @@ function statusLine(live, callStatus) {
       if (callStatus === 'in_call') return { tone: 'muted', text: 'Starting…' };
       return { tone: 'muted', text: 'No live transcript was captured for this call.' };
     case 'starting':
-      return { tone: 'muted', text: 'Starting…' };
     case 'live':
-      return { tone: 'live', text: 'Live' };
+      if (ENDED_STATUSES.has(callStatus)) return { tone: 'muted', text: 'Call ended. The final transcript will replace this shortly.' };
+      return live.state === 'live' ? { tone: 'live', text: 'Live' } : { tone: 'muted', text: 'Starting…' };
     case 'stopped':
       return { tone: 'muted', text: 'Call ended. The final transcript will replace this shortly.' };
     case 'error':
@@ -53,7 +56,8 @@ function LiveTranscript({ callId, callStatus }) {
   const live = useLiveTranscript(callId);
   const listRef = useRef(null);
   const stickToBottom = useRef(true);
-  const turns = toTurns(live.segments, live.partials);
+  // Once the call is over, words "still being spoken" are stale: show finished lines only.
+  const turns = toTurns(live.segments, ENDED_STATUSES.has(callStatus) ? null : live.partials);
   const status = statusLine(live, callStatus);
 
   // Follow new lines, unless the admin has scrolled up to read something earlier.
