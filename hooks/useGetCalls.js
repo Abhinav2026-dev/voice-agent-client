@@ -12,9 +12,9 @@ const REFRESH_INTERVAL_MS = {
 
 export const PAGE_SIZE = 25;
 
-function useGetCalls({ status, page = 1 } = {}) {
+function useGetCalls({ status, page = 1, search = '' } = {}) {
   const refreshInterval = REFRESH_INTERVAL_MS[status] ?? 3000;
-  const params = { status, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
+  const params = { status, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, ...(search && { q: search }) };
   const { data, isLoading, error, mutate } = useSWR(['api/admin/calls', params], () => getCalls(params), {
     revalidateOnFocus: false,
     refreshInterval

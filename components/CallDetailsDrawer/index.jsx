@@ -20,6 +20,18 @@ function formatDuration(secs) {
   return `${m}m ${s}s`;
 }
 
+function labelFor(name) {
+  const s = String(name || '').replace(/_/g, ' ').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function formatValue(v) {
+  if (v === true) return 'Yes';
+  if (v === false) return 'No';
+  if (v === null || v === undefined || v === '') return '—';
+  return String(v);
+}
+
 function initials(name) {
   if (!name) return '?';
   return name.trim().charAt(0).toUpperCase();
@@ -90,8 +102,12 @@ function CallDetailsDrawer({ callId, onClose }) {
                     {initials(call.firstName)}
                   </div>
                   <div>
-                    <p className="text-lg font-semibold text-slate-900">{call.firstName || 'Unknown caller'}</p>
+                    <p className="text-lg font-semibold text-slate-900">
+                      {[call.firstName, call.lastName].filter(Boolean).join(' ') || 'Unknown caller'}
+                    </p>
+                    {call.company && <p className="text-sm text-slate-700">{call.company}</p>}
                     <p className="text-sm text-grey">{call.phone}</p>
+                    {call.email && <p className="break-all text-sm text-grey">{call.email}</p>}
                   </div>
                 </div>
                 <StatusBadge status={call.status} declineReason={call.declineReason} endedByAdmin={call.endedByAdmin} />
@@ -141,18 +157,54 @@ function CallDetailsDrawer({ callId, onClose }) {
                 </div>
               )}
 
-              {Object.keys(call.dataCollection || {}).length > 0 && (
+              {call.collectedData?.length > 0 && (
                 <div>
                   <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-grey">Collected Data</h3>
-                  <dl className="grid grid-cols-2 gap-3 rounded-lg border border-gray-200 p-3 text-sm">
-                    {Object.entries(call.dataCollection).map(([key, field]) => (
-                      <div key={key}>
-                        <dt className="text-grey">{key}</dt>
-                        <dd className="font-medium text-slate-900">{String(field?.value ?? '—')}</dd>
+                  <dl className="grid grid-cols-2 gap-4 rounded-lg border border-gray-200 p-3 text-sm">
+                    {call.collectedData.map((item) => (
+                      <div key={item.name} className="min-w-0" title={item.rationale || ''}>
+                        <dt className="text-grey">{labelFor(item.name)}</dt>
+                        <dd className="break-words font-medium text-slate-900">{formatValue(item.value)}</dd>
                       </div>
                     ))}
                   </dl>
                 </div>
+              )}
+
+              {call.evaluation?.length > 0 && (
+                <div>
+                  <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-grey">Evaluation</h3>
+                  <dl className="grid grid-cols-2 gap-4 rounded-lg border border-gray-200 p-3 text-sm">
+                    {call.evaluation.map((item) => (
+                      <div key={item.name} className="min-w-0" title={item.rationale || ''}>
+                        <dt className="text-grey">{labelFor(item.name)}</dt>
+                        <dd
+                          className={`font-medium ${
+                            item.value === 'success' ? 'text-green-700' : item.value === 'failure' ? 'text-red-600' : 'text-slate-900'
+                          }`}
+                        >
+                          {formatValue(item.value)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+              {call.survey?.length > 0 && (
+                <details className="rounded-lg border border-gray-200 bg-white p-3 text-sm">
+                  <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-grey">
+                    Survey Answers ({call.survey.length})
+                  </summary>
+                  <dl className="mt-3 space-y-3">
+                    {call.survey.map(({ q, a }) => (
+                      <div key={q}>
+                        <dt className="text-grey">{q}</dt>
+                        <dd className="font-medium text-slate-900">{a}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
               )}
 
               {call.hasAudio && (

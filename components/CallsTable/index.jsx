@@ -54,7 +54,7 @@ function CallsTable({ calls, selectedId, onSelect, loading }) {
               }`}
             >
               <td className="border-b border-gray-100 px-4 py-3 font-medium text-slate-900">
-                {call.firstName || '—'}
+                {[call.firstName, call.lastName].filter(Boolean).join(' ') || '—'}
               </td>
               <td className="border-b border-gray-100 px-4 py-3 text-grey">{call.phone}</td>
               <td className="border-b border-gray-100 px-4 py-3">
