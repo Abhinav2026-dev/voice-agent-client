@@ -4,9 +4,17 @@ import { useState } from 'react';
 import useGetCallDetails from '#/hooks/useGetCallDetails';
 import { getCallAudioUrl, endCall } from '#/lib/calls';
 import StatusBadge from '#/components/StatusBadge';
+import LiveTranscript from '#/components/LiveTranscript';
 
 // Calls in any of these statuses are already over; nothing to end.
 const FINISHED_STATUSES = new Set(['completed', 'declined']);
+
+// The live transcript shows while the call is in progress, and after it ends until the
+// agent's own (final) transcript arrives and takes its place.
+function showsLiveTranscript(call) {
+  if (call.transcript?.length) return false;
+  return !FINISHED_STATUSES.has(call.status) || call.status === 'completed';
+}
 
 function formatDate(iso) {
   if (!iso) return '—';
@@ -148,6 +156,8 @@ function CallDetailsDrawer({ callId, onClose }) {
                 </div>
               )}
 
+              {showsLiveTranscript(call) && <LiveTranscript callId={call.id} callStatus={call.status} />}
+
               {call.summary && (
                 <div>
                   <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-grey">Summary</h3>
@@ -217,40 +227,42 @@ function CallDetailsDrawer({ callId, onClose }) {
                 </div>
               )}
 
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-grey">Transcript</h3>
-                  {call.transcript?.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => downloadTranscript(call)}
-                      className="text-xs font-semibold text-primary-600 hover:text-primary-800"
-                    >
-                      Download .txt
-                    </button>
+              {!showsLiveTranscript(call) && (
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-grey">Transcript</h3>
+                    {call.transcript?.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => downloadTranscript(call)}
+                        className="text-xs font-semibold text-primary-600 hover:text-primary-800"
+                      >
+                        Download .txt
+                      </button>
+                    )}
+                  </div>
+                  {call.transcript?.length ? (
+                    <ol className="space-y-2 rounded-lg border border-gray-200 bg-slate-50 p-3">
+                      {call.transcript.map((turn, i) => (
+                        // eslint-disable-next-line react/no-array-index-key
+                        <li key={i} className={turn.role === 'agent' ? 'text-left' : 'text-right'}>
+                          <span
+                            className={`inline-block max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-sm ${
+                              turn.role === 'agent'
+                                ? 'bg-white text-slate-800'
+                                : 'bg-gradient-to-br from-primary-500 to-cyan-500 text-white'
+                            }`}
+                          >
+                            {turn.message}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="text-sm text-grey">No transcript yet.</p>
                   )}
                 </div>
-                {call.transcript?.length ? (
-                  <ol className="space-y-2 rounded-lg border border-gray-200 bg-slate-50 p-3">
-                    {call.transcript.map((turn, i) => (
-                      // eslint-disable-next-line react/no-array-index-key
-                      <li key={i} className={turn.role === 'agent' ? 'text-left' : 'text-right'}>
-                        <span
-                          className={`inline-block max-w-[85%] rounded-lg px-3 py-1.5 text-sm shadow-sm ${
-                            turn.role === 'agent'
-                              ? 'bg-white text-slate-800'
-                              : 'bg-gradient-to-br from-primary-500 to-cyan-500 text-white'
-                          }`}
-                        >
-                          {turn.message}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="text-sm text-grey">No transcript yet.</p>
-                )}
-              </div>
+              )}
             </div>
           )}
         </div>
