@@ -6,8 +6,9 @@ import { getCallAudioUrl, endCall } from '#/lib/calls';
 import StatusBadge from '#/components/StatusBadge';
 import LiveTranscript from '#/components/LiveTranscript';
 
-// Calls in any of these statuses are already over; nothing to end.
-const FINISHED_STATUSES = new Set(['completed', 'declined']);
+// Calls in any of these statuses are already over; nothing to end. "failed" is set by the
+// voice-demo server when a call never got a final status in time (routes/callback.js).
+const FINISHED_STATUSES = new Set(['completed', 'declined', 'failed']);
 
 // The live transcript always shows while the call is in progress (anything the API returns
 // as "transcript" then is only a snapshot of the first few lines), and after the call until

@@ -13,6 +13,7 @@ import { getLiveTranscriptSocketUrl } from '#/lib/calls';
 
 const EMPTY = { connected: false, state: 'connecting', error: null, segments: [], partials: { agent: '', user: '' } };
 const MAX_RETRY_MS = 10000;
+const SILENCE_LIMIT_MS = 75000; // the server sends at least a ping every 30 s
 
 function insertSegment(segments, segment) {
   if (segments.some((s) => s.id === segment.id)) return segments;
@@ -55,19 +56,34 @@ function useLiveTranscript(callId, { enabled = true } = {}) {
 
     let ws;
     let retryTimer;
+    let silenceTimer;
     let attempt = 0;
     let stopped = false;
 
-    const open = () => {
-      ws = new WebSocket(getLiveTranscriptSocketUrl());
+    // The server sends something at least every 30 s (a "ping" if nothing else). A connection
+    // that goes quiet for longer has died without closing (laptop asleep, network change), so
+    // close it to trigger the normal reconnect instead of showing stale text as live.
+    const resetSilenceTimer = (socket) => {
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(() => socket.close(), SILENCE_LIMIT_MS);
+    };
 
-      ws.onopen = () => {
+    const open = () => {
+      const socket = new WebSocket(getLiveTranscriptSocketUrl());
+      ws = socket;
+
+      // Every handler checks `stopped`: after cleanup, a closing old socket must not change state.
+      socket.onopen = () => {
+        if (stopped) return;
         attempt = 0;
         dispatch({ type: 'connected', value: true });
-        ws.send(JSON.stringify({ type: 'subscribe', callId }));
+        socket.send(JSON.stringify({ type: 'subscribe', callId }));
+        resetSilenceTimer(socket);
       };
 
-      ws.onmessage = (event) => {
+      socket.onmessage = (event) => {
+        if (stopped) return;
+        resetSilenceTimer(socket);
         let msg;
         try {
           msg = JSON.parse(event.data);
@@ -88,9 +104,10 @@ function useLiveTranscript(callId, { enabled = true } = {}) {
         }
       };
 
-      ws.onclose = () => {
-        dispatch({ type: 'connected', value: false });
+      socket.onclose = () => {
         if (stopped) return;
+        clearTimeout(silenceTimer);
+        dispatch({ type: 'connected', value: false });
         const delay = Math.min(MAX_RETRY_MS, 1000 * 2 ** attempt);
         attempt += 1;
         retryTimer = setTimeout(open, delay);
@@ -101,6 +118,7 @@ function useLiveTranscript(callId, { enabled = true } = {}) {
     return () => {
       stopped = true;
       clearTimeout(retryTimer);
+      clearTimeout(silenceTimer);
       ws?.close();
     };
   }, [callId, enabled]);
