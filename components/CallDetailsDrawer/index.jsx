@@ -9,11 +9,12 @@ import LiveTranscript from '#/components/LiveTranscript';
 // Calls in any of these statuses are already over; nothing to end.
 const FINISHED_STATUSES = new Set(['completed', 'declined']);
 
-// The live transcript shows while the call is in progress, and after it ends until the
-// agent's own (final) transcript arrives and takes its place.
+// The live transcript always shows while the call is in progress (anything the API returns
+// as "transcript" then is only a snapshot of the first few lines), and after the call until
+// the agent's own final transcript arrives and takes its place.
 function showsLiveTranscript(call) {
-  if (call.transcript?.length) return false;
-  return !FINISHED_STATUSES.has(call.status) || call.status === 'completed';
+  if (!FINISHED_STATUSES.has(call.status)) return true;
+  return call.status === 'completed' && !call.transcript?.length;
 }
 
 function formatDate(iso) {
