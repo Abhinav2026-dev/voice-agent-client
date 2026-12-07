@@ -124,7 +124,10 @@ function CallDetailsDrawer({ callId, onClose }) {
               </div>
 
               {call.failureReason && (
-                <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{call.failureReason}</p>
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <p className="font-semibold">{call.failureReason}</p>
+                  {call.failureDetail && <p className="mt-1 text-xs text-red-600">Reason: {call.failureDetail}</p>}
+                </div>
               )}
 
               <dl className="grid grid-cols-2 gap-4 rounded-lg border border-gray-200 bg-slate-50 p-4 text-sm">
