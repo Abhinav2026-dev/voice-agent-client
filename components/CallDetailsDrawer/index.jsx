@@ -120,8 +120,12 @@ function CallDetailsDrawer({ callId, onClose }) {
                     {call.email && <p className="break-all text-sm text-grey">{call.email}</p>}
                   </div>
                 </div>
-                <StatusBadge status={call.status} declineReason={call.declineReason} endedByAdmin={call.endedByAdmin} />
+                <StatusBadge status={call.status} declineReason={call.declineReason} endedByAdmin={call.endedByAdmin} failureReason={call.failureReason} />
               </div>
+
+              {call.failureReason && (
+                <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{call.failureReason}</p>
+              )}
 
               <dl className="grid grid-cols-2 gap-4 rounded-lg border border-gray-200 bg-slate-50 p-4 text-sm">
                 <div>

@@ -58,7 +58,7 @@ function CallsTable({ calls, selectedId, onSelect, loading }) {
               </td>
               <td className="border-b border-gray-100 px-4 py-3 text-grey">{call.phone}</td>
               <td className="border-b border-gray-100 px-4 py-3">
-                <StatusBadge status={call.status} declineReason={call.declineReason} endedByAdmin={call.endedByAdmin} />
+                <StatusBadge status={call.status} declineReason={call.declineReason} endedByAdmin={call.endedByAdmin} failureReason={call.failureReason} />
               </td>
               <td className="border-b border-gray-100 px-4 py-3 text-grey">{formatDate(call.createdAt)}</td>
               <td className="border-b border-gray-100 px-4 py-3 text-center">
